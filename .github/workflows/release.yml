@@ -1,0 +1,161 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    name: Build Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt "pyinstaller>=6.0" "pillow>=10.0"
+
+      - name: Generate icons
+        run: python scripts/make_icons.py
+
+      - name: Resolve version
+        shell: pwsh
+        run: |
+          $ref = "${{ github.ref_name }}"
+          if ($ref -match '^v(\d+\.\d+\.\d+.*)$') { $version = $Matches[1] } else { $version = "1.0.0" }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Building DeskBoost $version"
+
+      - name: Build executables with PyInstaller
+        run: pyinstaller packaging/deskboost.spec --noconfirm --clean
+
+      - name: Copy documentation into portable folder
+        shell: pwsh
+        run: |
+          Copy-Item LICENSE, README.md, packaging/windows/before_install.txt -Destination dist/DeskBoost -Force
+
+      - name: Build installer with Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "${env:ProgramFiles}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found" }
+          & $iscc "/DMyAppVersion=$env:VERSION" "packaging\windows\DeskBoost.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+
+      - name: Collect release assets
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/release | Out-Null
+          Copy-Item "dist/installer/DeskBoost-Setup-$env:VERSION-win64.exe" "dist/release/DeskBoost-$env:VERSION-windows-x64-setup.exe"
+          Compress-Archive -Path dist/DeskBoost -DestinationPath "dist/release/DeskBoost-$env:VERSION-windows-x64-portable.zip" -Force
+          Get-ChildItem dist/release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: dist/release/*
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt "pyinstaller>=6.0" "pillow>=10.0"
+
+      - name: Generate icons
+        run: python scripts/make_icons.py
+
+      - name: Generate .icns from PNG
+        run: |
+          mkdir -p build/icon.iconset packaging/macos
+          for size in 16 32 128 256 512; do
+            sips -z $size $size assets/icon.png --out "build/icon.iconset/icon_${size}x${size}.png" >/dev/null
+            double=$((size * 2))
+            sips -z $double $double assets/icon.png --out "build/icon.iconset/icon_${size}x${size}@2x.png" >/dev/null
+          done
+          iconutil -c icns build/icon.iconset -o packaging/macos/DeskBoost.icns
+          ls -la packaging/macos/DeskBoost.icns
+
+      - name: Resolve version
+        run: |
+          REF="${GITHUB_REF_NAME}"
+          if [[ "$REF" =~ ^v([0-9]+\.[0-9]+\.[0-9]+.*)$ ]]; then VERSION="${BASH_REMATCH[1]}"; else VERSION="1.0.0"; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Building DeskBoost $VERSION"
+
+      - name: Build .app with PyInstaller
+        run: pyinstaller packaging/deskboost.spec --noconfirm --clean
+
+      - name: Package zip and dmg
+        run: |
+          ARCH="$(uname -m)"
+          mkdir -p dist/release
+          ditto -c -k --sequesterRsrc --keepParent "dist/DeskBoost.app" "dist/release/DeskBoost-${VERSION}-macOS-${ARCH}.zip"
+          hdiutil create -volname "DeskBoost" -srcfolder "dist/DeskBoost.app" -ov -format UDZO "dist/release/DeskBoost-${VERSION}-macOS-${ARCH}.dmg"
+          ls -la dist/release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/release/*
+          if-no-files-found: error
+
+  build-linux:
+    name: Build Linux x64
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python, Tk and packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 python3-pip python3-tk
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements.txt "pyinstaller>=6.0" "pillow>=10.0"
+          python3 -c "import tkinter; print('Tk', tkinter.TkVersion)"
+
+      - name: Generate icons
+        run: python3 scripts/make_icons.py
+
+      - name: Resolve version
+        run: |
+          REF="${GITHUB_REF_NAME}"
+          if [[ "$REF" =~ ^v([0-9]+\.[0-9]+\.[0-9]+.*)$ ]]; then VERSION="${BASH_REMATCH[1]}"; else VERSION="1.0.0"; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Building DeskBoost $VERSION"
+
+      - name: Build with PyInstaller
+        run: python3 -m PyInstaller packaging/deskboost.spec --noconfirm --clean
+
+      - name: Assemble tarball
+        run: |
+          STAGE="dist/DeskBoost-${VERSION}-linux-x64"
+          rm -rf "$STAGE"
+          mkdir -p "
