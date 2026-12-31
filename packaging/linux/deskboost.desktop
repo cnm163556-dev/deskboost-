@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=DeskBoost
+Name[zh_CN]=DeskBoost 桌面优化
+Comment=All-in-one open-source desktop cleaner, organizer and booster
+Comment[zh_CN]=开源桌面三合一优化工具箱：清理缓存、整理桌面、加速系统
+Exec=DeskBoost
+Icon=deskboost
+Terminal=false
+Categories=Utility;System;
+Keywords=clean;cleaner;organize;booster;optimizer;deskboost;清理;整理;加速;优化;
+StartupNotify=true
+StartupWMClass=DeskBoost

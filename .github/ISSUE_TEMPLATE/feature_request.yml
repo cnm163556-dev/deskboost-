@@ -1,0 +1,35 @@
+name: 💡 功能建议 / Feature request
+description: 希望新增的清理规则、界面改进或新平台支持
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题？
+      description: 例如“希望桌面整理支持自定义分类规则”
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: 建议的方案
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      options:
+        - 清理优化
+        - 桌面整理
+        - 性能加速
+        - 打包 / 发布流程
+        - 手机端 PWA
+        - 文档 / 其他
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: 安全原则
+      options:
+        - label: 我理解 DeskBoost 不会加入删除个人文件、关闭安全防护、修改注册表等高风险功能
+          required: true

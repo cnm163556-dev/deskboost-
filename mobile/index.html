@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2563EB">
+  <meta name="description" content="DeskBoost 手机伴侣：存储体检计算器、清理清单与 Android / iOS 清理攻略，离线可用，不上传数据。">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="DeskBoost">
+  <title>DeskBoost 手机伴侣 · 存储体检与清理清单</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-icon" src="icons/icon-192.png" alt="" width="40" height="40">
+        <div>
+          <h1>DeskBoost</h1>
+          <p>手机伴侣 · 存储体检</p>
+        </div>
+      </div>
+      <button id="installBtn" class="ghost-btn" type="button" hidden>安装 App</button>
+    </header>
+
+    <main id="main">
+      <!-- ============================== 体检 ============================== -->
+      <section id="panel-checkup" class="panel" aria-labelledby="checkupTitle">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">STORAGE CHECKUP</p>
+            <h2 id="checkupTitle">先给手机做个体检</h2>
+            <p class="hero-desc">填几个数字，估算能腾出多少空间，再按清单一步步清理。</p>
+          </div>
+          <div class="platform-switch" role="group" aria-label="选择手机系统">
+            <button type="button" class="platform-btn" data-platform="android" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9h10v8a1 1 0 0 1-1 1h-1v3h-2v-3h-2v3H9v-3H8a1 1 0 0 1-1-1V9Zm-2 1a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1Zm14 0a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1ZM8.2 5.4 7.3 3.8a.5.5 0 0 1 .9-.5l.9 1.6a5.6 5.6 0 0 1 4.8 0l.9-1.6a.5.5 0 0 1 .9.5l-.9 1.6A4.9 4.9 0 0 1 17 8H7a4.9 4.9 0 0 1 1.2-2.6ZM9.5 6.5h.01M14.5 6.5h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Android
+            </button>
+            <button type="button" class="platform-btn" data-platform="ios" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.7 12.7c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.4-.4 6 1 8 .7 1 1.5 2.1 2.5 2 1-.1 1.4-.6 2.6-.6s1.6.6 2.6.6c1.1 0 1.8-1 2.4-2 .8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3ZM13.7 6.3c.6-.7 1-1.6.9-2.6-.9 0-2 .6-2.6 1.3-.6.6-1 1.6-.9 2.5 1 .1 2-.5 2.6-1.2Z" fill="currentColor"/></svg>
+              iPhone
+            </button>
+          </div>
+        </div>
+
+        <!-- 容量输入 + 占用环形图 -->
+        <div class="card">
+          <div class="section-head">
+            <h3>手机容量</h3>
+            <span class="hint" id="platformHint">Android 模式</span>
+          </div>
+
+          <div class="usage-top">
+            <div class="ring-wrap">
+              <div class="ring" id="usageRing" role="img" aria-label="已用空间比例">
+                <div class="ring-inner">
+                  <strong id="ringPercent">81%</strong>
+                  <span>已使用</span>
+                </div>
+              </div>
+            </div>
+            <div class="capacity-inputs">
+              <label class="field">
+                <span>总容量（GB）</span>
+                <input id="totalInput" type="number" inputmode="decimal" min="8" max="4096" step="1" value="128" aria-label="手机总容量，单位 GB">
+              </label>
+              <label class="field">
+                <span>剩余空间（GB）</span>
+                <input id="freeInput" type="number" inputmode="decimal" min="0" max="4096" step="0.5" value="24" aria-label="剩余空间，单位 GB">
+              </label>
+            </div>
+          </div>
+          <p class="inline-alert" id="inputAlert" hidden></p>
+
+          <div class="stacked-bar" id="stackedBar" aria-hidden="true">
+            <span class="seg seg-photos" id="segPhotos"></span>
+            <span class="seg seg-social" id="segSocial"></span>
+            <span class="seg seg-apps" id="segApps"></span>
+            <span class="seg seg-other" id="segOther"></span>
+            <span class="seg seg-free" id="segFree"></span>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><i class="dot dot-photos"></i><span>相册与视频</span><b id="legendPhotos">42 GB</b></div>
+            <div class="legend-item"><i class="dot dot-social"></i><span>社交应用</span><b id="legendSocial">20 GB</b></div>
+            <div class="legend-item"><i class="dot dot-apps"></i><span>应用与缓存</span><b id="legendApps">16 GB</b></div>
+            <div class="legend-item"><i class="dot dot-other"></i><span>系统与其他</span><b id="legendOther">26 GB</b></div>
+            <div class="legend-item"><i class="dot dot-free"></i><span>剩余可用</span><b id="legendFree">24 GB</b></div>
+          </div>
+        </div>
+
+        <!-- 占用拆分滑块 -->
+        <div class="card">
+          <div class="section-head">
+            <h3>占用拆分</h3>
+            <span class="hint">拖动滑块估算</span>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label"><span><i class="dot dot-photos"></i>相册与视频</span><b id="valPhotos">42 GB</b></div>
+            <input id="rangePhotos" class="slider slider-photos" type="range" min="0" max="104" step="1" value="42" aria-label="相册与视频占用">
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span><i class="dot dot-social"></i>微信 / QQ 等社交</span><b id="valSocial">20 GB</b></div>
+            <input id="rangeSocial" class="slider slider-social" type="range" min="0" max="104" step="1" value="20" aria-label="社交应用占用">
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span><i class="dot dot-apps"></i>应用与缓存</span><b id="valApps">16 GB</b></div>
+            <input id="rangeApps" class="slider slider-apps" type="range" min="0" max="104" step="1" value="16" aria-label="应用与缓存占用">
+          </div>
+          <p class="footnote">没列出的部分会自动算进「系统与其他」；估算仅用于确定清理优先级，实际以手机系统显示为准。</p>
+        </div>
+
+        <!-- 体检结果 -->
+        <div class="result-card" id="resultCard">
+          <div class="result-head">
+            <div>
+              <p class="eyebrow eyebrow-blue">ESTIMATED RECLAIMABLE</p>
+              <p class="result-label">预计可优化空间</p>
+            </div>
+            <div class="result-number"><span id="reclaimNumber">11.1</span><small>GB</small></div>
+          </div>
+          <p class="result-note" id="reclaimNote"></p>
+          <div class="rec-list" id="recList"></div>
+        </div>
+
+        <div class="action-row">
+          <button id="saveRecordBtn" class="primary-btn" type="button">保存本次体检</button>
+          <button id="copyReportBtn" class="secondary-btn" type="button">复制体检报告</button>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h3>历史记录</h3>
+            <button id="clearHistoryBtn" class="text-btn" type="button">清空</button>
+          </div>
+          <ul class="history-list" id="historyList"></ul>
+          <p class="empty-state" id="historyEmpty">还没有保存过体检记录。数据只保存在你这台设备的浏览器里。</p>
+        </div>
+
+        <div class="card install-card" id="installCard">
+          <div class="section-head">
+            <h3>安装到手机主屏幕</h3>
+            <span class="pill">PWA</span>
+          </div>
+          <p id="installGuideText" class="install-text">Android Chrome：点右上角菜单 →「安装应用」。安装后可离线使用，像普通 App 一样打开。</p>
+          <p class="footnote">受系统沙箱限制，网页无法直接清理手机文件；本应用负责体检、清单与攻略，具体删除操作会引导你到系统设置或 App 内完成。</p>
+        </div>
+      </section>
+
+      <!-- ============================== 清单 ============================== -->
+      <section id="panel-checklist" class="panel" aria-labelledby="checklistTitle" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow eyebrow-blue">CLEANUP CHECKLIST</p>
+            <h2 id="checklistTitle">清理清单</h2>
+          </div>
+          <span class="platform-chip" id="checklistPlatformChip">Android</span>
+        </div>
+
+        <div class="card">
+          <div class="progress-head">
+            <span>完成进度</span>
+            <b id="progressText">0 / 10</b>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+            <span id="progressFill"></span>
+          </div>
+          <p class="footnote">勾选状态只保存在本机浏览器；清单是你的待办，应用不会自动删除任何文件。</p>
+        </div>
+
+        <div class="checklist" id="checklist"></div>
+
+        <div class="action-row">
+          <button id="resetChecklistBtn" class="secondary-btn" type="button">重置本平台清单</button>
+          <button id="goGuideBtn" class="primary-btn" type="button">查看清理攻略</button>
+        </div>
+      </section>
+
+      <!-- ============================== 攻略 ============================== -->
+      <section id="panel-guide" class="panel" aria-labelledby="guideTitle" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow eyebrow-blue">HOW-TO GUIDES</p>
+            <h2 id="guideTitle">清理攻略</h2>
+          </div>
+          <span class="platform-chip" id="guidePlatformChip">Android</span>
+        </div>
+
+        <div class="card tip-card">
+          <strong>先记住三件事</strong>
+          <ul>
+            <li>只点「清除缓存」，不要误点「清除数据 / 删除应用」。</li>
+            <li>删照片、视频、聊天记录前，先确认已备份。</li>
+            <li>清理完重启一次手机，空间统计会更准确。</li>
+          </ul>
+        </div>
+
+        <div id="guideList"></div>
+
+        <div class="card install-card" id="installCardGuide">
+          <div class="section-head">
+            <h3>安装到手机主屏幕</h3>
+            <span class="pill">PWA</span>
+          </div>
+          <ul class="install-steps">
+            <li><b>Android Chrome</b>：右上角 ⋮ →「安装应用 / 添加到主屏幕」。</li>
+            <li><b>iPhone Safari</b>：底部「分享」→「添加到主屏幕」。</li>
+            <li><b>电脑 Chrome / Edge</b>：地址栏右侧安装图标。</li>
+          </ul>
+          <p class="footnote">安装后离线可用；所有数据仅存本地，不上传服务器。</p>
+        </div>
+
+        <p class="version-line">DeskBoost 手机伴侣 v1.0.0 · MIT License</p>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="主导航">
+      <button type="button" class="tab-btn is-active" data-tab="checkup" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l3.5-4 3 3L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>体检</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="checklist">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>清单</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="guide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm12 3h2v13h-2M8 8h6M8 12h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>攻略</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p style="padding:16px;text-align:center">DeskBoost 手机伴侣需要启用 JavaScript 才能计算与保存清单。</p></noscript>
+  <script src="app.js" defer></script>
+</body>
+</html>
