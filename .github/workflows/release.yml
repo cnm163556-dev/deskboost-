@@ -158,4 +158,50 @@ jobs:
         run: |
           STAGE="dist/DeskBoost-${VERSION}-linux-x64"
           rm -rf "$STAGE"
-          mkdir -p "
+                    mkdir -p "$STAGE/share/icons" dist/release
+          cp -r dist/DeskBoost/. "$STAGE/"
+          cp packaging/linux/deskboost.desktop packaging/linux/install.sh packaging/linux/README.txt "$STAGE/"
+          cp assets/icon-256.png "$STAGE/share/icons/deskboost.png"
+          cp LICENSE "$STAGE/LICENSE"
+          chmod +x "$STAGE/install.sh" "$STAGE/DeskBoost"
+          tar -C dist -czf "dist/release/DeskBoost-${VERSION}-linux-x64.tar.gz" "DeskBoost-${VERSION}-linux-x64"
+          ls -lh dist/release
+
+      - name: Smoke test the frozen binary (imports + version)
+        run: |
+          ./dist/DeskBoost/DeskBoost --version
+          file ./dist/DeskBoost/DeskBoost
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x64
+          path: dist/release/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-windows, build-macos, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd artifacts
+          ls -la
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create / update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
